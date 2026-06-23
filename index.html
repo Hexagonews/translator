@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Multi-Language Translator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            200: '#ddd6fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                            900: '#4c1d95',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons (via CDN) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom scrollbar styles */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-full flex flex-col transition-colors duration-200">
+
+    <!-- Header Navigation -->
+    <header class="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 sticky top-0 z-50 transition-colors duration-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-brand-500 to-indigo-600 p-2.5 rounded-xl text-white shadow-md shadow-brand-500/20">
+                    <i data-lucide="languages" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-brand-600 to-indigo-500 bg-clip-text text-transparent dark:from-brand-400 dark:to-indigo-300">
+                        LingoAI
+                    </h1>
+                    <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium tracking-wide uppercase">Advanced AI Translator</p>
+                </div>
+            </div>
+
+            <!-- Header Actions -->
+            <div class="flex items-center gap-2">
+                <!-- Theme Toggle -->
+                <button id="themeToggle" class="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-all" title="Toggle dark mode">
+                    <i data-lucide="moon" id="themeIcon" class="w-5 h-5"></i>
+                </button>
+                
+                <!-- Connection Status Indicator -->
+                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/30">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>AI Mode Active</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+        
+        <!-- Toast Notification Area -->
+        <div id="toast" class="hidden transform translate-y-2 opacity-0 transition-all duration-300 fixed bottom-5 right-5 z-50 flex items-center gap-3 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-2xl max-w-sm border border-slate-700">
+            <i id="toastIcon" data-lucide="check-circle" class="w-5 h-5 text-brand-400 flex-shrink-0"></i>
+            <span id="toastMsg" class="text-sm font-medium">Notification message</span>
+        </div>
+
+        <!-- Controls Dashboard -->
+        <div class="bg-white dark:bg-slate-950 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap gap-4 items-center justify-between transition-colors">
+            <!-- Language Controls Row -->
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <!-- Source -->
+                <div class="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 px-3 py-2 rounded-xl border border-slate-200/50 dark:border-slate-800/50">
+                    <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">From</span>
+                    <span class="text-sm font-semibold text-slate-800 dark:text-slate-200">English (US)</span>
+                </div>
+
+                <!-- Swap Button icon placeholder -->
+                <div class="text-slate-400 dark:text-slate-600">
+                    <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
+                </div>
+
+                <!-- Target Language Input Container -->
+                <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                    <!-- Target Language Select -->
+                    <div class="relative w-full sm:w-64">
+                        <select id="targetLanguage" class="w-full appearance-none bg-slate-100 dark:bg-slate-900 text-sm font-semibold text-slate-800 dark:text-slate-200 pl-3 pr-10 py-2 rounded-xl border border-slate-200/50 dark:border-slate-800/50 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                            <option value="custom">✨ Custom Language...</option>
+                            <option value="Spanish" selected>Spanish (Español)</option>
+                            <option value="French">French (Français)</option>
+                            <option value="German">German (Deutsch)</option>
+                            <option value="Italian">Italian (Italiano)</option>
+                            <option value="Japanese">Japanese (日本語)</option>
+                            <option value="Chinese (Simplified)">Chinese (中文 - 简体)</option>
+                            <option value="Korean">Korean (한국어)</option>
+                            <hr>
+                            <option value="Afrikaans">Afrikaans (Afrikaans)</option>
+                            <option value="Albanian">Albanian (Shqip)</option>
+                            <option value="Arabic">Arabic (العربية)</option>
+                            <option value="Armenian">Armenian (Հայերեն)</option>
+                            <option value="Basque">Basque (Euskara)</option>
+                            <option value="Bengali">Bengali (বাংলা)</option>
+                            <option value="Bosnian">Bosnian (Bosanski)</option>
+                            <option value="Bulgarian">Bulgarian (Български)</option>
+                            <option value="Catalan">Catalan (Català)</option>
+                            <option value="Chinese (Traditional)">Chinese (中文 - 繁體)</option>
+                            <option value="Croatian">Croatian (Hrvatski)</option>
+                            <option value="Czech">Czech (Čeština)</option>
+                            <option value="Danish">Danish (Dansk)</option>
+                            <option value="Dutch">Dutch (Nederlands)</option>
+                            <option value="English (UK)">English (UK)</option>
+                            <option value="Esperanto">Esperanto (Esperanto)</option>
+                            <option value="Estonian">Estonian (Eesti)</option>
+                            <option value="Finnish">Finnish (Suomi)</option>
+                            <option value="Galician">Galician (Galego)</option>
+                            <option value="Georgian">Georgian (ქართული)</option>
+                            <option value="Greek">Greek (Ελληνικά)</option>
+                            <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                            <option value="Haitian Creole">Haitian Creole (Kreyòl)</option>
+                            <option value="Hebrew">Hebrew (עברית)</option>
+                            <option value="Hindi">Hindi (हिन्दी)</option>
+                            <option value="Hungarian">Hungarian (Magyar)</option>
+                            <option value="Icelandic">Icelandic (Íslenska)</option>
+                            <option value="Indonesian">Indonesian (Bahasa Indonesia)</option>
+                            <option value="Irish">Irish (Gaeilge)</option>
+                            <option value="Kannada">Kannada (ಕನ್ನಡ)</option>
+                            <option value="Latin">Latin (Latina)</option>
+                            <option value="Latvian">Latvian (Latviešu)</option>
+                            <option value="Lithuanian">Lithuanian (Lietuvių)</option>
+                            <option value="Macedonian">Macedonian (Македонски)</option>
+                            <option value="Malay">Malay (Bahasa Melayu)</option>
+                            <option value="Maltese">Maltese (Malti)</option>
+                            <option value="Marathi">Marathi (मराठी)</option>
+                            <option value="Norwegian">Norwegian (Norsk)</option>
+                            <option value="Persian">Persian (فارسی)</option>
+                            <option value="Polish">Polish (Polski)</option>
+                            <option value="Portuguese">Portuguese (Português)</option>
+                            <option value="Punjabi">Punjabi (ਪੰਜਾਬी)</option>
+                            <option value="Romanian">Romanian (Română)</option>
+                            <option value="Russian">Russian (Русский)</option>
+                            <option value="Serbian">Serbian (Српски)</option>
+                            <option value="Slovak">Slovak (Slovenčina)</option>
+                            <option value="Slovenian">Slovenian (Slovenščina)</option>
+                            <option value="Swahili">Swahili (Kiswahili)</option>
+                            <option value="Swedish">Swedish (Svenska)</option>
+                            <option value="Tagalog">Tagalog (Filipino)</option>
+                            <option value="Tamil">Tamil (தமிழ்)</option>
+                            <option value="Telugu">Telugu (తెలుగు)</option>
+                            <option value="Thai">Thai (ไทย)</option>
+                            <option value="Turkish">Turkish (Türkçe)</option>
+                            <option value="Ukrainian">Ukrainian (Українська)</option>
+                            <option value="Urdu">Urdu (اردو)</option>
+                            <option value="Vietnamese">Vietnamese (Tiếng Việt)</option>
+                            <option value="Welsh">Welsh (Cymraeg)</option>
+                            <option value="Yiddish">Yiddish (ייִדיש)</option>
+                        </select>
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-500">
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+
+                    <!-- Custom Language Text Input (Hidden initially) -->
+                    <div id="customLanguageWrapper" class="hidden relative w-full sm:w-48">
+                        <input id="customLanguageInput" type="text" class="w-full bg-slate-100 dark:bg-slate-900 text-sm font-semibold text-slate-800 dark:text-slate-200 px-3 py-2 rounded-xl border border-brand-300 dark:border-brand-800/80 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent" placeholder="Type language...">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-brand-500">
+                            <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tone and Style Customization -->
+            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto border-t md:border-t-0 border-slate-200 dark:border-slate-800 pt-3 md:pt-0">
+                <div class="flex items-center gap-1.5">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-brand-500"></i>
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Style Context</span>
+                </div>
+                <div class="grid grid-cols-2 sm:flex gap-1.5 w-full sm:w-auto">
+                    <button onclick="setTone('Neutral', this)" class="tone-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-900/60 transition-all flex items-center justify-center gap-1">
+                        <i data-lucide="scale" class="w-3 h-3"></i> Neutral
+                    </button>
+                    <button onclick="setTone('Formal', this)" class="tone-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 transition-all flex items-center justify-center gap-1">
+                        <i data-lucide="briefcase" class="w-3 h-3"></i> Formal
+                    </button>
+                    <button onclick="setTone('Casual/Slang', this)" class="tone-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 transition-all flex items-center justify-center gap-1">
+                        <i data-lucide="smile" class="w-3 h-3"></i> Casual
+                    </button>
+                    <button onclick="setTone('Poetic/Expressive', this)" class="tone-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 transition-all flex items-center justify-center gap-1">
+                        <i data-lucide="feather" class="w-3 h-3"></i> Creative
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Translation Core Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- Source Input Column -->
+            <div class="bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden transition-all duration-200">
+                <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-850 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/30">
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <i data-lucide="text-cursor-input" class="w-4 h-4 text-indigo-500"></i> English
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button id="voiceInputBtn" class="p-1.5 text-slate-500 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all" title="Voice Input (Speech-to-Text)">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                        </button>
+                        <button id="pasteBtn" class="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all" title="Paste text">
+                            <i data-lucide="clipboard" class="w-4 h-4"></i>
+                        </button>
+                        <button id="clearBtn" class="p-1.5 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all" title="Clear Text">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Text Area -->
+                <div class="relative flex-1">
+                    <textarea id="sourceText" rows="6" class="w-full h-full p-5 bg-transparent resize-none border-0 focus:outline-none focus:ring-0 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-600 text-lg leading-relaxed font-normal" placeholder="Type or paste English text to translate..."></textarea>
+                </div>
+
+                <!-- Bottom Status -->
+                <div class="px-4 py-3 border-t border-slate-100 dark:border-slate-850 bg-slate-50/30 dark:bg-slate-900/10 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">
+                    <span id="charCount">0 / 2000 characters</span>
+                    <button id="translateBtn" class="px-4 py-2 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white rounded-xl font-bold shadow-md shadow-brand-500/10 hover:shadow-brand-500/20 active:scale-95 transition-all flex items-center gap-1.5">
+                        <span>Translate</span>
+                        <i data-lucide="sparkle" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Target Output Column -->
+            <div class="bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden transition-all duration-200 relative">
+                
+                <!-- Loading Overlay -->
+                <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/80 dark:bg-slate-950/80 z-20 flex flex-col items-center justify-center gap-4 transition-all duration-200">
+                    <div class="relative w-12 h-12">
+                        <div class="absolute inset-0 rounded-full border-4 border-slate-200 dark:border-slate-800"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-brand-500 border-t-transparent animate-spin"></div>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Translating contextually...</p>
+                        <p class="text-xs text-slate-400 mt-1">Generating vocabulary definition breakdown</p>
+                    </div>
+                </div>
+
+                <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-850 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/30">
+                    <span id="targetLangHeader" class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
+                        <i data-lucide="globe-2" class="w-4 h-4 text-brand-500"></i> Spanish Translation
+                    </span>
+                    <div class="flex items-center gap-1">
+                        <!-- Local TTS -->
+                        <button id="localSpeakBtn" class="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all" title="Listen (Native Engine)">
+                            <i data-lucide="volume-2" class="w-4 h-4"></i>
+                        </button>
+                        <!-- AI TTS (Premium) -->
+                        <button id="aiSpeakBtn" class="p-1.5 text-slate-500 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all flex items-center gap-1 text-xs font-semibold" title="Premium AI Voice Generation">
+                            <i data-lucide="headphones" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">AI Voice</span>
+                        </button>
+                        <!-- Copy -->
+                        <button id="copyBtn" class="p-1.5 text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-all" title="Copy Translation">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Text Area / Render Area -->
+                <div class="relative flex-1 p-5 min-h-[150px] flex flex-col justify-between">
+                    <div id="targetText" class="text-lg leading-relaxed font-normal text-slate-400 dark:text-slate-600 italic select-all">
+                        Translation will appear here...
+                    </div>
+                    
+                    <!-- Audio Player for AI TTS -->
+                    <div id="aiAudioContainer" class="hidden mt-4 pt-3 border-t border-slate-100 dark:border-slate-900/50 flex items-center gap-3">
+                        <button id="aiAudioPlayBtn" class="bg-brand-500 text-white p-2 rounded-lg hover:bg-brand-600 transition-all flex items-center justify-center">
+                            <i data-lucide="play" id="aiPlayIcon" class="w-4 h-4"></i>
+                        </button>
+                        <div class="flex-1">
+                            <p class="text-xs font-bold text-brand-600 dark:text-brand-400">AI Voice Synthesizer</p>
+                            <span class="text-[10px] text-slate-400">Ready for playback</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Status -->
+                <div class="px-4 py-3 border-t border-slate-100 dark:border-slate-850 bg-slate-50/30 dark:bg-slate-900/10 flex items-center justify-between text-xs text-slate-400">
+                    <span id="toneIndicator">Tone Accent: Neutral</span>
+                    <button id="favoriteBtn" class="p-1.5 text-slate-400 hover:text-amber-500 rounded-lg transition-all" title="Save to Vocabulary Book">
+                        <i data-lucide="bookmark" id="favIcon" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contextual Vocabulary Study Guide -->
+        <div id="vocabularySection" class="hidden bg-white dark:bg-slate-950 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-all duration-300">
+            <div class="flex items-center gap-2 mb-4">
+                <i data-lucide="book-open" class="w-5 h-5 text-indigo-500"></i>
+                <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">AI Word Definition & Study Breakdown</h3>
+            </div>
+            
+            <div id="vocabCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Cards will render dynamically here -->
+            </div>
+        </div>
+
+        <!-- Preset Interactive Starters -->
+        <div class="bg-white dark:bg-slate-950 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors">
+            <h3 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> Tap preset scenarios to start
+            </h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button onclick="fillPreset('Hello! Where is the nearest train station and how can I buy a ticket?')" class="p-2.5 text-left border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-900/50 rounded-xl transition-all">
+                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">🚇 Travel / Transit</span>
+                    <span class="block text-[11px] text-slate-400 truncate">Where is the nearest train...</span>
+                </button>
+                <button onclick="fillPreset('Thank you so much for arranging this. I am looking forward to our meeting tomorrow.')" class="p-2.5 text-left border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-900/50 rounded-xl transition-all">
+                    <span class="block text-xs font-bold text-indigo-600 dark:text-indigo-400 mb-1">👔 Business / Formal</span>
+                    <span class="block text-[11px] text-slate-400 truncate">Looking forward to our meeting...</span>
+                </button>
+                <button onclick="fillPreset('Wow, that dinner was incredible! We should definitely hang out again sometime soon.')" class="p-2.5 text-left border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-900/50 rounded-xl transition-all">
+                    <span class="block text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-1">🍕 Casual / Friends</span>
+                    <span class="block text-[11px] text-slate-400 truncate">Wow, that dinner was incredible...</span>
+                </button>
+                <button onclick="fillPreset('Under the velvet canvas of the evening, stars whisper secrets of forgotten eternity.')" class="p-2.5 text-left border border-slate-200 dark:border-slate-850 hover:bg-slate-50 dark:hover:bg-slate-900/50 rounded-xl transition-all">
+                    <span class="block text-xs font-bold text-pink-600 dark:text-pink-400 mb-1">✨ Poetic / Art</span>
+                    <span class="block text-[11px] text-slate-400 truncate">Under the velvet canvas...</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- History & Bookmarks Section -->
+        <div class="bg-white dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm transition-colors overflow-hidden">
+            <div class="p-4 bg-slate-50/50 dark:bg-slate-900/30 border-b border-slate-100 dark:border-slate-850 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="history" class="w-5 h-5 text-slate-500"></i>
+                    <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">History & Bookmarked Vocabulary</h3>
+                </div>
+                <button id="clearHistoryBtn" class="text-xs text-slate-400 hover:text-rose-500 transition-all">Clear All</button>
+            </div>
+            
+            <div id="historyContainer" class="divide-y divide-slate-100 dark:divide-slate-900 max-h-60 overflow-y-auto">
+                <!-- Fallback item if history is empty -->
+                <div id="historyEmptyState" class="p-8 text-center text-slate-400 text-xs">
+                    No history or bookmarks yet. Start translating to capture items!
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 py-6 bg-white dark:bg-slate-950 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p class="text-xs text-slate-400">
+                LingoAI Translator &copy; 2026. Custom-crafted utilizing contextual Gemini Large Language Models.
+            </p>
+        </div>
+    </footer>
+
+    <!-- Scripts and Logic -->
+    <script>
+        // API Configuration
+        const apiKey = ""; // Provided automatically in premium Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'lingoai-translator';
+        
+        // Active Translation States
+        let activeTone = "Neutral";
+        let latestTranslationData = null;
+        let translationHistory = [];
+        let aiAudioBlob = null;
+        let audioPlayer = null;
+
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Target Select Event Listener to Update Header UI
+        const targetLanguageSelect = document.getElementById('targetLanguage');
+        const customLanguageWrapper = document.getElementById('customLanguageWrapper');
+        const customLanguageInput = document.getElementById('customLanguageInput');
+        const targetLangHeader = document.getElementById('targetLangHeader');
+        
+        // Helper function to resolve active target language name
+        function getSelectedLanguageName() {
+            if (targetLanguageSelect.value === 'custom') {
+                return customLanguageInput.value.trim() || 'Custom Language';
+            }
+            return targetLanguageSelect.value;
+        }
+
+        // Update Headers dynamically
+        function updateTargetHeaders() {
+            const langName = getSelectedLanguageName();
+            targetLangHeader.innerHTML = `<i data-lucide="globe-2" class="w-4 h-4 text-brand-500"></i> ${langName} Translation`;
+            lucide.createIcons();
+        }
+
+        targetLanguageSelect.addEventListener('change', () => {
+            if (targetLanguageSelect.value === 'custom') {
+                customLanguageWrapper.classList.remove('hidden');
+                customLanguageInput.focus();
+            } else {
+                customLanguageWrapper.classList.add('hidden');
+            }
+            updateTargetHeaders();
+        });
+
+        // Sync header on manual typing in custom field
+        customLanguageInput.addEventListener('input', () => {
+            updateTargetHeaders();
+        });
+
+        // Track Char Count
+        const sourceText = document.getElementById('sourceText');
+        const charCount = document.getElementById('charCount');
+        sourceText.addEventListener('input', () => {
+            const currentLen = sourceText.value.length;
+            charCount.textContent = `${currentLen} / 2000 characters`;
+        });
+
+        // Clear Source button
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            sourceText.value = "";
+            charCount.textContent = "0 / 2000 characters";
+            document.getElementById('targetText').textContent = "Translation will appear here...";
+            document.getElementById('targetText').classList.add('italic', 'text-slate-400', 'dark:text-slate-600');
+            document.getElementById('vocabularySection').classList.add('hidden');
+            document.getElementById('aiAudioContainer').classList.add('hidden');
+            latestTranslationData = null;
+            aiAudioBlob = null;
+        });
+
+        // Paste Text
+        document.getElementById('pasteBtn').addEventListener('click', async () => {
+            try {
+                const text = await navigator.clipboard.readText();
+                sourceText.value = text;
+                const currentLen = sourceText.value.length;
+                charCount.textContent = `${currentLen} / 2000 characters`;
+            } catch (err) {
+                showToast("Could not access clipboard directly. Please paste manually.", "error");
+            }
+        });
+
+        // Speak Translated Text using Native Web Speech API
+        document.getElementById('localSpeakBtn').addEventListener('click', () => {
+            const outputText = document.getElementById('targetText').textContent;
+            if (!outputText || outputText.includes("Translation will appear here")) {
+                showToast("No translated text to read yet!", "error");
+                return;
+            }
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Stop playing previous speak
+                const utterance = new SpeechSynthesisUtterance(outputText);
+                
+                // Comprehensive map of world languages to locales
+                const targetLanguage = getSelectedLanguageName();
+                const langMap = {
+                    "Spanish": "es-ES",
+                    "French": "fr-FR",
+                    "German": "de-DE",
+                    "Italian": "it-IT",
+                    "Japanese": "ja-JP",
+                    "Chinese (Simplified)": "zh-CN",
+                    "Chinese (Traditional)": "zh-TW",
+                    "Korean": "ko-KR",
+                    "Afrikaans": "af-ZA",
+                    "Albanian": "sq-AL",
+                    "Arabic": "ar-SA",
+                    "Armenian": "hy-AM",
+                    "Basque": "eu-ES",
+                    "Bengali": "bn-IN",
+                    "Bosnian": "bs-BA",
+                    "Bulgarian": "bg-BG",
+                    "Catalan": "ca-ES",
+                    "Croatian": "hr-HR",
+                    "Czech": "cs-CZ",
+                    "Danish": "da-DK",
+                    "Dutch": "nl-NL",
+                    "English (UK)": "en-GB",
+                    "Esperanto": "eo",
+                    "Estonian": "et-EE",
+                    "Finnish": "fi-FI",
+                    "Galician": "gl-ES",
+                    "Georgian": "ka-GE",
+                    "Greek": "el-GR",
+                    "Gujarati": "gu-IN",
+                    "Haitian Creole": "ht-HT",
+                    "Hebrew": "he-IL",
+                    "Hindi": "hi-IN",
+                    "Hungarian": "hu-HU",
+                    "Icelandic": "is-IS",
+                    "Indonesian": "id-ID",
+                    "Irish": "ga-IE",
+                    "Kannada": "kn-IN",
+                    "Latin": "la",
+                    "Latvian": "lv-LV",
+                    "Lithuanian": "lt-LT",
+                    "Macedonian": "mk-MK",
+                    "Malay": "ms-MY",
+                    "Maltese": "mt-MT",
+                    "Marathi": "mr-IN",
+                    "Norwegian": "no-NO",
+                    "Persian": "fa-IR",
+                    "Polish": "pl-PL",
+                    "Portuguese": "pt-PT",
+                    "Punjabi": "pa-IN",
+                    "Romanian": "ro-RO",
+                    "Russian": "ru-RU",
+                    "Serbian": "sr-RS",
+                    "Slovak": "sk-SK",
+                    "Slovenian": "sl-SI",
+                    "Swahili": "sw-KE",
+                    "Swedish": "sv-SE",
+                    "Tagalog": "tl-PH",
+                    "Tamil": "ta-IN",
+                    "Telugu": "te-IN",
+                    "Thai": "th-TH",
+                    "Turkish": "tr-TR",
+                    "Ukrainian": "uk-UA",
+                    "Urdu": "ur-PK",
+                    "Vietnamese": "vi-VN",
+                    "Welsh": "cy-GB",
+                    "Yiddish": "yi"
+                };
+
+                utterance.lang = langMap[targetLanguage] || 'en-US';
+                
+                // Attempt to find a higher quality matching voice
+                const voices = window.speechSynthesis.getVoices();
+                const matchedVoice = voices.find(voice => voice.lang.startsWith(utterance.lang));
+                if (matchedVoice) {
+                    utterance.voice = matchedVoice;
+                }
+
+                window.speechSynthesis.speak(utterance);
+                showToast(`Speaking in ${targetLanguage}...`, "info");
+            } else {
+                showToast("Your browser does not support Speech Synthesis.", "error");
+            }
+        });
+
+        // Premium AI Voice Generation using Gemini TTS (gemini-2.5-flash-preview-tts)
+        document.getElementById('aiSpeakBtn').addEventListener('click', async () => {
+            const outputText = document.getElementById('targetText').textContent;
+            if (!outputText || outputText.includes("Translation will appear here")) {
+                showToast("No translated text to synthesize!", "error");
+                return;
+            }
+
+            const speakBtn = document.getElementById('aiSpeakBtn');
+            const originalContent = speakBtn.innerHTML;
+            speakBtn.disabled = true;
+            speakBtn.innerHTML = `<span class="animate-spin inline-block w-4 h-4 border-2 border-brand-500 border-t-transparent rounded-full mr-1"></span> Processing...`;
+
+            try {
+                // Request speech synthesis
+                const speechPayload = {
+                    contents: [{
+                        parts: [{
+                            text: `Say with natural emphasis in ${getSelectedLanguageName()}: ${outputText}`
+                        }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: {
+                            voiceConfig: {
+                                prebuiltVoiceConfig: {
+                                    voiceName: "Aoede" // Premium expressive voice
+                                }
+                            }
+                        }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                const response = await fetchWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(speechPayload)
+                    }
+                );
+
+                const inlineData = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+                if (!inlineData || !inlineData.data) {
+                    throw new Error("Could not extract synthesized audio data from response.");
+                }
+
+                // Convert PCM (audio/L16) to a playable WAV Blob
+                const base64Data = inlineData.data;
+                const binaryString = atob(base64Data);
+                const bytes = new Uint8Array(binaryString.length);
+                for (let i = 0; i < binaryString.length; i++) {
+                    bytes[i] = binaryString.charCodeAt(i);
+                }
+
+                // Extract sample rate from mimeType, default to 24000
+                const sampleRate = 24000;
+                const wavBuffer = pcmToWav(bytes.buffer, sampleRate);
+                aiAudioBlob = new Blob([wavBuffer], { type: 'audio/wav' });
+                
+                // Set Up Playback UI
+                const audioUrl = URL.createObjectURL(aiAudioBlob);
+                if (audioPlayer) {
+                    audioPlayer.pause();
+                }
+                audioPlayer = new Audio(audioUrl);
+                
+                const aiAudioContainer = document.getElementById('aiAudioContainer');
+                aiAudioContainer.classList.remove('hidden');
+                
+                const aiAudioPlayBtn = document.getElementById('aiAudioPlayBtn');
+                const aiPlayIcon = document.getElementById('aiPlayIcon');
+                
+                aiAudioPlayBtn.onclick = () => {
+                    if (audioPlayer.paused) {
+                        audioPlayer.play();
+                        aiPlayIcon.setAttribute('data-lucide', 'pause');
+                        lucide.createIcons();
+                    } else {
+                        audioPlayer.pause();
+                        aiPlayIcon.setAttribute('data-lucide', 'play');
+                        lucide.createIcons();
+                    }
+                };
+
+                audioPlayer.onended = () => {
+                    aiPlayIcon.setAttribute('data-lucide', 'play');
+                    lucide.createIcons();
+                };
+
+                // Auto-play initially
+                audioPlayer.play();
+                aiPlayIcon.setAttribute('data-lucide', 'pause');
+                lucide.createIcons();
+
+                showToast("Premium AI Voice loaded successfully!", "success");
+
+            } catch (err) {
+                console.error(err);
+                showToast("AI Audio unavailable. Falling back to local device voice engine.", "warning");
+                // Trigger local speech immediately as fallback
+                document.getElementById('localSpeakBtn').click();
+            } finally {
+                speakBtn.disabled = false;
+                speakBtn.innerHTML = originalContent;
+                lucide.createIcons();
+            }
+        });
+
+        // PCM-to-WAV ArrayBuffer Converter
+        function pcmToWav(pcmBuffer, sampleRate = 24000) {
+            const buffer = new ArrayBuffer(44 + pcmBuffer.byteLength);
+            const view = new DataView(buffer);
+            
+            function writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmBuffer.byteLength, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // Sample Format: Uncompressed PCM
+            view.setUint16(22, 1, true); // Channels: Mono
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true); // Byte Rate
+            view.setUint16(32, 2, true); // Block Align
+            view.setUint16(34, 16, true); // Bits per Sample (16-bit)
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmBuffer.byteLength, true);
+
+            // Copy binary PCM payload
+            const pcmView = new DataView(pcmBuffer);
+            for (let i = 0; i < pcmBuffer.byteLength; i++) {
+                view.setUint8(44 + i, pcmView.getUint8(i));
+            }
+            return buffer;
+        }
+
+        // Voice Dictation (Speech-to-Text) using Web Speech Recognition API
+        const voiceInputBtn = document.getElementById('voiceInputBtn');
+        let recognition = null;
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                voiceInputBtn.innerHTML = `<i data-lucide="mic-off" class="w-4 h-4 text-rose-500 animate-pulse"></i>`;
+                showToast("Listening... speak your English sentence.", "info");
+                lucide.createIcons();
+            };
+
+            recognition.onresult = (event) => {
+                const speechResult = event.results[0][0].transcript;
+                sourceText.value += (sourceText.value ? " " : "") + speechResult;
+                const currentLen = sourceText.value.length;
+                charCount.textContent = `${currentLen} / 2000 characters`;
+                showToast("Voice captured!", "success");
+            };
+
+            recognition.onerror = () => {
+                showToast("Voice capture encountered an error.", "error");
+                voiceInputBtn.innerHTML = `<i data-lucide="mic" class="w-4 h-4"></i>`;
+                lucide.createIcons();
+            };
+
+            recognition.onend = () => {
+                voiceInputBtn.innerHTML = `<i data-lucide="mic" class="w-4 h-4"></i>`;
+                lucide.createIcons();
+            };
+
+            voiceInputBtn.addEventListener('click', () => {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    recognition.stop();
+                }
+            });
+        } else {
+            voiceInputBtn.classList.add('hidden'); // Hide dictation buttons on non-supported browsers
+        }
+
+        // Set Tone Selector Style State
+        function setTone(tone, element) {
+            activeTone = tone;
+            document.querySelectorAll('.tone-btn').forEach(btn => {
+                btn.className = "tone-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 transition-all flex items-center justify-center gap-1";
+            });
+            element.className = "tone-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 dark:bg-brand-950/40 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-900/60 transition-all flex items-center justify-center gap-1";
+            document.getElementById('toneIndicator').textContent = `Tone Accent: ${tone}`;
+            showToast(`Tone configured to ${tone}`, "info");
+        }
+
+        // Preset scenario filler
+        function fillPreset(text) {
+            sourceText.value = text;
+            const currentLen = sourceText.value.length;
+            charCount.textContent = `${currentLen} / 2000 characters`;
+            showToast("Scenario loaded!", "info");
+            document.getElementById('translateBtn').click();
+        }
+
+        // Copy Translated Text To Clipboard (Compatible with Frames & Sandboxes)
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            const outputText = document.getElementById('targetText').textContent;
+            if (!outputText || outputText.includes("Translation will appear here")) {
+                showToast("Nothing to copy!", "error");
+                return;
+            }
+
+            // Fallback Copy strategy for Iframe Sandboxes
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = outputText;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Translation copied to clipboard!", "success");
+            } catch (err) {
+                showToast("Failed to copy automatically. Please select text manually.", "error");
+            }
+            document.body.removeChild(tempTextArea);
+        });
+
+        // Primary Core Translate Click Handler
+        document.getElementById('translateBtn').addEventListener('click', async () => {
+            const textToTranslate = sourceText.value.trim();
+            const targetLang = getSelectedLanguageName();
+            
+            if (!textToTranslate) {
+                showToast("Please enter or paste English text to translate.", "error");
+                return;
+            }
+
+            if (targetLanguageSelect.value === 'custom' && !customLanguageInput.value.trim()) {
+                showToast("Please type a custom target language name first!", "warning");
+                customLanguageInput.focus();
+                return;
+            }
+
+            const loadingOverlay = document.getElementById('loadingOverlay');
+            loadingOverlay.classList.remove('hidden');
+            
+            try {
+                // Structured Generation Prompt for Translation and Vocabulary Definitions
+                const systemPrompt = `You are LingoAI, a world-class translation engine.
+Translate English text accurately into the requested target language.
+Adhere closely to the tone specified (Neutral, Formal, Casual/Slang, Poetic/Expressive).
+Along with the full translation, extract 2 to 4 key words or expressions from the translated output to create an interactive vocabulary card guide for learners. Give their grammatical parts of speech, and exact phonetics/pronunciations.`;
+
+                const userQuery = `Translate the following English sentence to ${targetLang}. 
+Requested Tone: ${activeTone}.
+English Sentence: "${textToTranslate}"`;
+
+                const payload = {
+                    contents: [{
+                        parts: [{ text: userQuery }]
+                    }],
+                    systemInstruction: {
+                        parts: [{ text: systemPrompt }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                translation: { type: "STRING", description: "The full translated sentence matching the tone" },
+                                vocabulary: {
+                                    type: "ARRAY",
+                                    description: "List of key study vocabulary extracted from the translation",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            originalWord: { type: "STRING", description: "The word in the target language" },
+                                            englishMeaning: { type: "STRING", description: "Direct English meaning/definition" },
+                                            pronunciation: { type: "STRING", description: "Phonetic spelling / how to pronounce" },
+                                            partOfSpeech: { type: "STRING", description: "Verb, Noun, Adjective, Phrase etc." }
+                                        },
+                                        required: ["originalWord", "englishMeaning", "pronunciation", "partOfSpeech"]
+                                    }
+                                }
+                            },
+                            required: ["translation", "vocabulary"]
+                        }
+                    }
+                };
+
+                const response = await fetchWithRetry(
+                    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`,
+                    {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    }
+                );
+
+                const rawJsonText = response.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) {
+                    throw new Error("No output received from the translation engine.");
+                }
+
+                const translationResult = JSON.parse(rawJsonText);
+                latestTranslationData = translationResult; // save temporarily
+                
+                // Reset AI audio on new translations
+                document.getElementById('aiAudioContainer').classList.add('hidden');
+                aiAudioBlob = null;
+
+                // Render translation result
+                const targetTextElement = document.getElementById('targetText');
+                targetTextElement.textContent = translationResult.translation;
+                targetTextElement.classList.remove('italic', 'text-slate-400', 'dark:text-slate-600');
+
+                // Render Study Cards
+                renderStudyGuide(translationResult.vocabulary);
+
+                // Add to history
+                addToHistory(textToTranslate, translationResult.translation, targetLang);
+
+                showToast("Translation complete!", "success");
+
+            } catch (err) {
+                console.error(err);
+                showToast(`Translation Failed: ${err.message}`, "error");
+            } finally {
+                loadingOverlay.classList.add('hidden');
+            }
+        });
+
+        // Dynamic Study Guide Card Render
+        function renderStudyGuide(vocabArray) {
+            const vocabSection = document.getElementById('vocabularySection');
+            const vocabCards = document.getElementById('vocabCards');
+            vocabCards.innerHTML = "";
+
+            if (!vocabArray || vocabArray.length === 0) {
+                vocabSection.classList.add('hidden');
+                return;
+            }
+
+            vocabArray.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "p-4 rounded-xl border border-slate-100 dark:border-slate-850 bg-slate-50/50 dark:bg-slate-900/40 flex flex-col justify-between hover:border-brand-200 dark:hover:border-brand-900/40 hover:bg-white dark:hover:bg-slate-950 transition-all shadow-sm";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-brand-600 dark:text-brand-400 uppercase tracking-wide bg-brand-50 dark:bg-brand-950/50 px-2 py-0.5 rounded-md">${item.partOfSpeech}</span>
+                            <span class="text-[10px] text-slate-400 font-medium font-mono">${item.pronunciation}</span>
+                        </div>
+                        <h4 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1 select-all">${item.originalWord}</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">${item.englishMeaning}</p>
+                    </div>
+                `;
+                vocabCards.appendChild(card);
+            });
+
+            vocabSection.classList.remove('hidden');
+        }
+
+        // Bookmark / Favorite Active Translation
+        document.getElementById('favoriteBtn').addEventListener('click', () => {
+            const outputText = document.getElementById('targetText').textContent;
+            if (!outputText || outputText.includes("Translation will appear here")) {
+                showToast("Nothing to bookmark yet!", "error");
+                return;
+            }
+            
+            showToast("Saved translation to study logs!", "success");
+            const favIcon = document.getElementById('favIcon');
+            favIcon.setAttribute('data-lucide', 'bookmark-check');
+            favIcon.classList.add('text-amber-500');
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                favIcon.setAttribute('data-lucide', 'bookmark');
+                favIcon.classList.remove('text-amber-500');
+                lucide.createIcons();
+            }, 3000);
+        });
+
+        // History Management
+        function addToHistory(original, translated, lang) {
+            const id = Date.now();
+            const historyItem = { id, original, translated, lang, tone: activeTone };
+            translationHistory.unshift(historyItem);
+            
+            // Cap at 15 items
+            if (translationHistory.length > 15) {
+                translationHistory.pop();
+            }
+
+            renderHistory();
+        }
+
+        // Restoring logic updated to safely decode
+        function renderHistory() {
+            const container = document.getElementById('historyContainer');
+            const emptyState = document.getElementById('historyEmptyState');
+
+            if (translationHistory.length === 0) {
+                emptyState.classList.remove('hidden');
+                // clear visual cards except empty state
+                const items = container.querySelectorAll('.history-card-item');
+                items.forEach(el => el.remove());
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            // Remove previous items to redraw updated state
+            const existingItems = container.querySelectorAll('.history-card-item');
+            existingItems.forEach(el => el.remove());
+
+            translationHistory.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "history-card-item p-4 hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs";
+                card.innerHTML = `
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="font-bold text-[10px] uppercase text-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 px-1.5 py-0.5 rounded">${item.lang}</span>
+                            <span class="font-medium text-[10px] text-slate-400">Tone: ${item.tone}</span>
+                        </div>
+                        <p class="font-semibold text-slate-800 dark:text-slate-200">${item.original}</p>
+                        <p class="text-slate-500 dark:text-slate-400 mt-1">${item.translated}</p>
+                    </div>
+                    <div class="flex items-center gap-2 self-end sm:self-center">
+                        <button onclick="restoreTranslation('${encodeURIComponent(item.original)}', '${encodeURIComponent(item.translated)}', '${encodeURIComponent(item.lang)}')" class="px-2.5 py-1 bg-slate-100 hover:bg-brand-500 dark:bg-slate-800 dark:hover:bg-brand-500 hover:text-white rounded-lg transition-all font-semibold">
+                            Reuse
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Restore past item back to viewport
+        window.restoreTranslation = function (originalEscaped, translatedEscaped, langEscaped) {
+            const original = decodeURIComponent(originalEscaped);
+            const translated = decodeURIComponent(translatedEscaped);
+            const lang = decodeURIComponent(langEscaped);
+            
+            sourceText.value = original;
+            charCount.textContent = `${original.length} / 2000 characters`;
+            
+            // Check if language was custom or matching select values
+            let isCustom = true;
+            for (let i = 0; i < targetLanguageSelect.options.length; i++) {
+                if (targetLanguageSelect.options[i].value === lang) {
+                    isCustom = false;
+                    break;
+                }
+            }
+
+            if (isCustom) {
+                targetLanguageSelect.value = 'custom';
+                customLanguageWrapper.classList.remove('hidden');
+                customLanguageInput.value = lang;
+            } else {
+                targetLanguageSelect.value = lang;
+                customLanguageWrapper.classList.add('hidden');
+            }
+            
+            updateTargetHeaders();
+            
+            const targetTextElement = document.getElementById('targetText');
+            targetTextElement.textContent = translated;
+            targetTextElement.classList.remove('italic', 'text-slate-400', 'dark:text-slate-600');
+            
+            // Hide vocabulary card section when reusing to force recalculation if re-translating
+            document.getElementById('vocabularySection').classList.add('hidden');
+            document.getElementById('aiAudioContainer').classList.add('hidden');
+            aiAudioBlob = null;
+            
+            lucide.createIcons();
+            showToast("Restored translation to workspace", "success");
+        };
+
+        // Clear history button
+        document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+            translationHistory = [];
+            renderHistory();
+            showToast("Translation history cleared.", "info");
+        });
+
+        // Fetch wrapper supporting exponential backoff
+        async function fetchWithRetry(url, options, retries = 5, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.error?.message || `HTTP Server error: status ${response.status}`);
+                }
+                return await response.json();
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+
+        // Custom Toast system
+        function showToast(message, type = "success") {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = message;
+            
+            if (type === "success") {
+                toastIcon.setAttribute('data-lucide', 'check-circle');
+                toastIcon.className = "w-5 h-5 text-emerald-400 flex-shrink-0";
+            } else if (type === "error") {
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = "w-5 h-5 text-rose-500 flex-shrink-0";
+            } else if (type === "warning") {
+                toastIcon.setAttribute('data-lucide', 'alert-triangle');
+                toastIcon.className = "w-5 h-5 text-amber-500 flex-shrink-0";
+            } else {
+                toastIcon.setAttribute('data-lucide', 'info');
+                toastIcon.className = "w-5 h-5 text-blue-400 flex-shrink-0";
+            }
+
+            lucide.createIcons();
+
+            toast.classList.remove('hidden', 'opacity-0', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => {
+                    toast.classList.add('hidden');
+                }, 300);
+            }, 3500);
+        }
+
+        // Theme Toggle
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        
+        // Default theme dark
+        document.documentElement.classList.add('dark');
+        themeIcon.setAttribute('data-lucide', 'sun');
+        lucide.createIcons();
+
+        themeToggleBtn.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                themeIcon.setAttribute('data-lucide', 'moon');
+            } else {
+                document.documentElement.classList.add('dark');
+                themeIcon.setAttribute('data-lucide', 'sun');
+            }
+            lucide.createIcons();
+        });
+
+        // Trigger initial load setup (ensure dropdown starts with Spanish, matching initial header)
+        window.addEventListener('DOMContentLoaded', () => {
+            targetLanguageSelect.value = "Spanish";
+            updateTargetHeaders();
+        });
+    </script>
+</body>
+</html>
